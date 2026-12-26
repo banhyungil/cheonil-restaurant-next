@@ -159,7 +159,7 @@
 </template>
 
 <script setup lang="ts">
-import { format, isValid, parse } from 'date-fns'
+import { format, isValid, parse, startOfToday } from 'date-fns'
 import _ from 'lodash'
 
 import { useDateModel } from '@/composables/useDateModel'
@@ -231,11 +231,7 @@ const cCanSave = computed(
 const DATE_FMT = 'yyyy-MM-dd'
 
 /** 시작일 최소값 — 페이지 mount 시점의 오늘 0시. */
-const MIN_TODAY = (() => {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
-  return d
-})()
+const MIN_TODAY = startOfToday()
 
 const mRsvTime = useDateModel(rsvTime, 'HH:mm:ss', false)
 const mStartDt = useDateModel(startDt, DATE_FMT, false)

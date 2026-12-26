@@ -209,7 +209,16 @@
 </template>
 
 <script setup lang="ts">
-import { addDays, differenceInCalendarDays, format, isValid, min, parse, parseISO } from 'date-fns'
+import {
+  addDays,
+  differenceInCalendarDays,
+  format,
+  isValid,
+  min,
+  parse,
+  parseISO,
+  startOfToday,
+} from 'date-fns'
 import { vTooltip } from 'floating-vue'
 import _ from 'lodash'
 import { Banknote, CreditCard, Search, SplitSquareHorizontal, Undo2 } from 'lucide-vue-next'
@@ -301,20 +310,16 @@ function onRangeHide() {
   if (draftFrom.value && !draftTo.value) draftTo.value = draftFrom.value
 }
 
-const cToday = computed(() => {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
-  return d
-})
+const TODAY = startOfToday()
 
 /** 조회 범위 최대 일수 — 전체 응답(클라 페이징) 이라 과도한 범위 차단. */
 const MAX_RANGE_DAYS = 90
 
 /** DatePicker max — 종료일 선택 중(시작일만 확정)엔 시작일 + (MAX-1)일 로 제한, 그 외엔 오늘. */
 const cMaxDate = computed(() => {
-  if (!draftFrom.value || draftTo.value) return cToday.value
+  if (!draftFrom.value || draftTo.value) return TODAY
   const limit = addDays(parse(draftFrom.value, 'yyyy-MM-dd', new Date()), MAX_RANGE_DAYS - 1)
-  return min([limit, cToday.value])
+  return min([limit, TODAY])
 })
 
 /** draft 범위 일수 (양 끝 포함). 미지정이면 null. */

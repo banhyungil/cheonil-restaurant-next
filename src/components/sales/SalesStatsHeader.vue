@@ -15,7 +15,7 @@
       selection-mode="range"
       date-format="yy-mm-dd"
       show-icon
-      :max-date="cToday"
+      :max-date="TODAY"
       placeholder="📅 날짜 범위 선택"
       class="w-72"
       @update:model-value="(v) => (cDateRange = v as (Date | null)[] | null)"
@@ -45,7 +45,7 @@
 </template>
 
 <script setup lang="ts">
-import { format, parse } from 'date-fns'
+import { format, parse, startOfToday } from 'date-fns'
 import { computed } from 'vue'
 
 import { fmtKRW } from '@/utils/chartOptions'
@@ -95,9 +95,5 @@ const cDateRange = computed<(Date | null)[] | null>({
   },
 })
 
-const cToday = computed(() => {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
-  return d
-})
+const TODAY = startOfToday()
 </script>

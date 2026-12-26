@@ -17,7 +17,7 @@
             v-model="cExpenseDate"
             date-format="yy-mm-dd"
             show-icon
-            :max-date="cToday"
+            :max-date="TODAY"
             class="w-full"
           />
         </div>
@@ -204,7 +204,7 @@
 </template>
 
 <script setup lang="ts">
-import { format, parse } from 'date-fns'
+import { format, parse, startOfToday } from 'date-fns'
 import _ from 'lodash'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import type { AutoCompleteCompleteEvent } from 'primevue/autocomplete'
@@ -377,7 +377,7 @@ watch(
 )
 
 // --- 입력 어댑터 ---
-const cToday = computed(() => new Date())
+const TODAY = startOfToday()
 
 const cExpenseDate = computed<Date | null>({
   get: () => (form.expenseDt ? parse(form.expenseDt, 'yyyy-MM-dd', new Date()) : null),

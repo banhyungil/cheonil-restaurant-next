@@ -13,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-import { addDays, format, min, parse } from 'date-fns'
+import { addDays, format, min, parse, startOfToday } from 'date-fns'
 import DatePicker from 'primevue/datepicker'
 
 /**
@@ -48,14 +48,10 @@ function onHide() {
   if (from.value && !to.value) to.value = from.value
 }
 
-const cToday = computed(() => {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
-  return d
-})
+const TODAY = startOfToday()
 
 const cMaxDate = computed(() => {
-  if (!from.value || to.value) return cToday.value
-  return min([addDays(parseDt(from.value), props.maxDays - 1), cToday.value])
+  if (!from.value || to.value) return TODAY
+  return min([addDays(parseDt(from.value), props.maxDays - 1), TODAY])
 })
 </script>

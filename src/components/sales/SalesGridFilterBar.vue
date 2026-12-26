@@ -27,7 +27,7 @@
         selection-mode="range"
         date-format="yy-mm-dd"
         show-icon
-        :max-date="cToday"
+        :max-date="TODAY"
         placeholder="📅 날짜 범위 선택"
         class="w-72"
         @update:model-value="(v) => (cDateRange = v as (Date | null)[] | null)"
@@ -59,7 +59,7 @@
 </template>
 
 <script setup lang="ts">
-import { differenceInCalendarDays, format, parse } from 'date-fns'
+import { differenceInCalendarDays, format, parse, startOfToday } from 'date-fns'
 import { RotateCcw, Search } from 'lucide-vue-next'
 import { computed, reactive, watch } from 'vue'
 
@@ -136,11 +136,7 @@ const cStoreOptions = computed(() =>
 const cMenuOptions = computed(() => (menus.value ?? []).map((m) => ({ val: m.seq, label: m.nm })))
 
 /** 오늘 자정 — DatePicker `max-date` 로 미래 날짜 선택 차단. */
-const cToday = computed(() => {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
-  return d
-})
+const TODAY = startOfToday()
 
 /** 범위 일수 (양 끝 포함). 미지정이면 null. */
 const cRangeDays = computed<number | null>(() => {
