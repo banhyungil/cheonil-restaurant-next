@@ -13,16 +13,13 @@
         <ToggleSwitch v-model="showAllUnpaid" />
       </label>
       <!-- 조회 범위 — '모든 미수 보기' 모드에선 비활성. [검색] 클릭 시에만 조회. -->
-      <DatePicker
-        :model-value="cDateRange"
+      <BDatePicker
+        v-model="cDateRange"
         selection-mode="range"
-        date-format="yy-mm-dd"
-        show-icon
         :max-date="cMaxDate"
         :disabled="showAllUnpaid"
         placeholder="📅 날짜 범위 선택"
         class="w-72"
-        @update:model-value="(v) => (cDateRange = v as (Date | null)[] | null)"
         @hide="onRangeHide"
         @keydown.enter="onSearch"
       />

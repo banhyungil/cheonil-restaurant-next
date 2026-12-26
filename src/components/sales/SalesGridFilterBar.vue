@@ -22,15 +22,12 @@
         filter
         class="w-44"
       />
-      <DatePicker
-        :model-value="cDateRange"
+      <BDatePicker
+        v-model="cDateRange"
         selection-mode="range"
-        date-format="yy-mm-dd"
-        show-icon
         :max-date="TODAY"
         placeholder="📅 날짜 범위 선택"
         class="w-72"
-        @update:model-value="(v) => (cDateRange = v as (Date | null)[] | null)"
       />
       <Select
         v-model="draft.payType"

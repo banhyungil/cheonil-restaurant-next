@@ -1,20 +1,16 @@
 <!-- 날짜 범위 선택 — v-model:from / v-model:to ('YYYY-MM-DD', 미선택은 '') -->
 <template>
-  <DatePicker
-    :model-value="cDateRange"
+  <BDatePicker
+    v-model="cDateRange"
     selection-mode="range"
-    date-format="yy-mm-dd"
-    show-icon
     :max-date="cMaxDate"
     placeholder="📅 날짜 범위 선택"
-    @update:model-value="(v) => (cDateRange = v as (Date | null)[] | null)"
     @hide="onHide"
   />
 </template>
 
 <script setup lang="ts">
 import { addDays, format, min, parse, startOfToday } from 'date-fns'
-import DatePicker from 'primevue/datepicker'
 
 /**
  * 수금탭(CollectionTab) 의 범위 선택 방식을 재사용 가능하게 분리.

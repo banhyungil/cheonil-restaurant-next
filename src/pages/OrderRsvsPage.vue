@@ -101,13 +101,7 @@
       <div class="flex items-center gap-3">
         <label class="flex items-center gap-2">
           <span class="text-sm font-medium text-surface-700">기간</span>
-          <DatePicker
-            v-model="historyDateRange"
-            selection-mode="range"
-            date-format="yy-mm-dd"
-            show-icon
-            class="w-60"
-          />
+          <BDatePicker v-model="historyDateRange" selection-mode="range" class="w-60" />
         </label>
         <BTabs v-model="selHistoryStatus" :options="HISTORY_STATUS_OPTIONS" variant="outline" />
         <div class="flex-1" />
