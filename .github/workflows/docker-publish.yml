@@ -1,0 +1,89 @@
+# 프론트 CI + Docker 이미지 배포
+#
+# - push(main) / PR      → 빌드 · 타입 체크 · lint · 단위 테스트
+# - tag v* / 수동 실행    → 검사 통과 후 이미지 빌드 + Docker Hub push
+#     태그: latest (매장 PC 기본 배포 대상), <short-sha> (롤백용), <version> (v* 태그일 때)
+#
+# 매장 PC 배포는 그대로 수동 — 백엔드 저장소 scripts/deploy.(sh|bat) 로 pull + 재기동.
+# 필요 secrets: DOCKERHUB_USERNAME, DOCKERHUB_TOKEN
+# e2e(Playwright) 는 백엔드 저장소 + Java 가 필요해 아직 미포함 — 로컬 `npm run test:e2e`.
+name: CI / Docker publish
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: banhyungil/cheonil-restaurant-next
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      # vite build 가 auto-imports.d.ts / components.d.ts (git ignored) 를 생성 → 그 뒤에 타입 체크.
+      # `npm run build` 는 둘을 병렬 실행해 dts 생성 전 타입 체크가 실패할 수 있어 순차로 나눈다.
+      - name: Build
+        run: npm run build-only
+
+      - name: Type check
+        run: npm run type-check
+
+      # npm run lint 는 --fix 포함 — CI 에선 검사만.
+      - name: Lint
+        run: |
+          npx oxlint .
+          npx eslint .
+
+      - name: Unit test
+        run: npx vitest run
+
+  publish:
+    needs: check
+    # tag v* 또는 main 에서의 수동 실행만 — 다른 브랜치가 latest 를 덮어쓰지 않도록.
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=,format=short
+            type=semver,pattern={{version}}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
