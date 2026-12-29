@@ -10,6 +10,8 @@
 set -euo pipefail
 
 BACKEND_DIR="${BACKEND_DIR:-../cheonil-restaurant-spring}"
+# e2e seed(e2e/fixtures/db) 절대 경로 — 아래에서 BACKEND_DIR 로 cd 하기 전에 계산
+E2E_SEED_DIR="$(cd "$(dirname "$0")/../fixtures/db" && pwd)"
 DB_CONTAINER=cheonil-e2e-db
 
 docker rm -f "$DB_CONTAINER" >/dev/null 2>&1 || true
@@ -30,11 +32,12 @@ JAR=$(ls build/libs/*.jar | grep -v -- '-plain.jar' | head -1)
 JAVA_HOME_25="${E2E_JAVA_HOME:-$(/usr/libexec/java_home -v 25 2>/dev/null || true)}"
 JAVA="${JAVA_HOME_25:+$JAVA_HOME_25/bin/}java"
 
-# 마스터 seed(db/seed) 는 제외 — 시나리오가 단위 / 제품 등을 직접 만들어 검증하므로 빈 DB 에서 시작.
+# 운영 마스터 seed(db/seed) 는 제외 — 지출 시나리오가 단위 / 제품 등을 직접 만들어 검증.
+# 대신 e2e seed(매장 / 메뉴 기본 데이터)를 repeatable migration 으로 적용 — 주문 화면을 실제처럼 쓰기 위함.
 exec env \
   SERVER_PORT=18081 \
   SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:15433/cheonil \
   SPRING_DATASOURCE_USERNAME=postgres \
   SPRING_DATASOURCE_PASSWORD=e2e \
-  SPRING_FLYWAY_LOCATIONS=classpath:db/migration \
+  SPRING_FLYWAY_LOCATIONS="classpath:db/migration,filesystem:$E2E_SEED_DIR" \
   "$JAVA" -jar "$JAR"

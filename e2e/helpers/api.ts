@@ -117,3 +117,24 @@ export function acceptConfirm(page: Page) {
 export function expectToast(page: Page, text: string | RegExp) {
   return expect(page.locator('.p-toast-message').filter({ hasText: text })).toBeVisible()
 }
+
+export interface OrderMenuLine {
+  menuSeq: number
+  price: number
+  cnt: number
+}
+/** 주문 생성 — 상태는 READY. */
+export function createOrder(
+  request: APIRequestContext,
+  data: { storeSeq: number; menus: OrderMenuLine[]; cmt?: string | null },
+) {
+  return post<{ seq: number; amount: number }>(request, '/orders', { cmt: null, ...data })
+}
+
+/** 분할 결제 — splits 금액 합계는 주문금액과 같아야 한다. 주문은 PAID 로 전환. */
+export function createSplitPayment(
+  request: APIRequestContext,
+  data: { orderSeq: number; splits: { payType: 'CASH' | 'CARD'; amount: number }[] },
+) {
+  return post<unknown>(request, '/orders/payments/split', { payAt: null, ...data })
+}
