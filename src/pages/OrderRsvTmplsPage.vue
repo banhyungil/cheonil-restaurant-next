@@ -28,7 +28,7 @@
     <OrderRsvTmplStatsCards :stats="cStats" />
 
     <!-- 테이블 -->
-    <div class="min-h-0 flex-1 overflow-auto">
+    <div class="min-h-0 flex-1">
       <OrderRsvTmplTable
         :tmpls="cTmpls"
         @edit="onEdit"

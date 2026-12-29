@@ -1,10 +1,13 @@
 <!-- 예약 템플릿 목록 테이블 -->
 <template>
+  <!-- 본문만 스크롤 (scroll-height="flex") — 헤더 항상 노출 -->
   <DataTable
     class="order-rsv-tmpl-table"
     :value="tmpls"
     striped-rows
     data-key="seq"
+    scrollable
+    scroll-height="flex"
     :pt="{ thead: { class: 'bg-surface-50' } }"
   >
     <Column field="nm" header="템플릿명">

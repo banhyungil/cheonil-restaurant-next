@@ -109,7 +109,7 @@
       </div>
 
       <!-- 테이블 -->
-      <div class="min-h-0 flex-1 overflow-auto">
+      <div class="min-h-0 flex-1">
         <OrderRsvHistoryTable :rsvs="cHistoryListRsvs" @restore="onRestore" @remove="onRemove" />
       </div>
     </div>
