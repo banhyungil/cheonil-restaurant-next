@@ -44,17 +44,24 @@
 
 <script setup lang="ts">
 import { useEventListener } from '@vueuse/core'
+import { useConfirm } from 'primevue/useconfirm'
+import type { ToastMessageOptions } from 'primevue/toast'
 import { useToast } from 'primevue/usetoast'
 
 import { useSortedItems } from '@/composables/useSortedItems'
 import { useMenuCtgsQuery } from '@/queries/menuCtgsQuery'
 import { useMenusQuery } from '@/queries/menusQuery'
 import { useOrderCreateMutation, useOrderUpdateMutation } from '@/queries/ordersQuery'
+import { useOrderCorrectMutation } from '@/queries/salesQuery'
 import { useSettingUpdateMutation, useSettingsQuery } from '@/queries/settingsQuery'
 import { useStoreCtgsQuery } from '@/queries/storeCtgsQuery'
 import { useStoresQuery } from '@/queries/storesQuery'
 import { useOrderCartStore } from '@/stores/orderCartStore'
 import type { OrderConfig, Setting } from '@/types/setting'
+
+import type { OrderCreatePayload } from '@/apis/ordersApi'
+import type { PaymentCorrectionAction } from '@/apis/salesApi'
+import type { OrderCorrection } from '@/stores/orderCartStore'
 
 // 서버 데이터 — vue-query 가 캐싱·재검증·dedup 자동 처리
 const { data: menus } = useMenusQuery()
@@ -109,13 +116,16 @@ function onReorderMenuCtgs(seqs: number[]) {
 
 // 주문 작성 draft — Pinia로 상태 보존 (수정 모드 진입 시 다른 페이지에서 hydrate)
 const orderCartStore = useOrderCartStore()
-const { selStore, cart, memo, isEditing, editingSeq } = storeToRefs(orderCartStore)
+const { selStore, cart, memo, isEditing, editingSeq, correction, totalAmount } =
+  storeToRefs(orderCartStore)
 
 // 주문 생성/수정 — WS 도입 후엔 mutation은 호출만, 캐시 갱신은 WS 담당
 const router = useRouter()
 const toast = useToast()
 const { mutate: createOrder } = useOrderCreateMutation()
 const { mutate: updateOrder } = useOrderUpdateMutation()
+const { mutate: correctOrder } = useOrderCorrectMutation()
+const confirm = useConfirm()
 
 function onSelectStore(storeSeq: number) {
   const store = stores.value?.find((s) => s.seq === storeSeq)
@@ -135,6 +145,11 @@ function onOrder() {
     storeSeq: selStore.value.seq,
     cmt: memo.value || undefined,
     menus: cart.value.map(({ menuSeq, price, cnt }) => ({ menuSeq, price, cnt })),
+  }
+
+  if (correction.value && editingSeq.value != null) {
+    submitCorrection(editingSeq.value, correction.value, payload)
+    return
   }
 
   if (isEditing.value && editingSeq.value != null) {
@@ -174,6 +189,57 @@ function onOrder() {
       })
     },
   })
+}
+
+/**
+ * 주문 정정 저장 (주문내역관리 → 수정).
+ * 분할 결제 + 금액 변경이면 결제 취소(미수 전환) 안내 confirm 후 진행.
+ * 결제 처리 결과(paymentAction) 에 따라 토스트 분기, 완료 후 진입 경로로 복귀.
+ */
+function submitCorrection(seq: number, info: OrderCorrection, payload: OrderCreatePayload) {
+  const run = () =>
+    correctOrder(
+      { seq, payload },
+      {
+        onSuccess: ({ paymentAction }) => {
+          orderCartStore.reset()
+          toast.add(CORRECTION_TOASTS[paymentAction])
+          router.push(info.returnTo)
+        },
+      },
+    )
+
+  if (info.isSplitPaid && totalAmount.value !== info.origAmount) {
+    confirm.require({
+      header: '분할 결제 주문 수정',
+      message:
+        `금액이 변경되어 기존 분할 결제가 모두 취소되고 미수로 전환됩니다.\n` +
+        `(${info.origAmount.toLocaleString()}원 → ${totalAmount.value.toLocaleString()}원)\n` +
+        `저장 후 정산 > 수금 탭에서 재결제해주세요.`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptProps: { label: '수정', severity: 'danger' },
+      rejectProps: { label: '취소', severity: 'secondary', outlined: true },
+      accept: run,
+    })
+    return
+  }
+  run()
+}
+
+const CORRECTION_TOASTS: Record<PaymentCorrectionAction, ToastMessageOptions> = {
+  NONE: { severity: 'success', summary: '주문 수정 완료', life: 2000 },
+  ADJUSTED: {
+    severity: 'success',
+    summary: '주문 수정 완료',
+    detail: '결제 금액도 함께 수정되었습니다',
+    life: 2500,
+  },
+  CANCELED: {
+    severity: 'warn',
+    summary: '주문 수정 완료 — 재결제 필요',
+    detail: '분할 결제가 취소되어 미수로 전환되었습니다. 정산 > 수금 탭에서 재결제해주세요.',
+    life: 5000,
+  },
 }
 
 // 주문완료 단축키 — Ctrl+Shift+Space. KeepAlive 캐시 상태에서도 다른 페이지 활성 시엔 안 발동.

@@ -13,6 +13,8 @@ import type {
   StatsTrend,
 } from '@/types/salesStats'
 
+import type { OrderCreatePayload } from './ordersApi'
+
 import { api } from './api'
 
 /** KPI 5 카드 조회 — 단일 날짜. */
@@ -78,6 +80,27 @@ export async function fetchOrders(params: OrdersParams): Promise<OrderRow[]> {
 /** 그리드 탭 KPI 4 카드. 동일 필터 (period+필터). */
 export async function fetchOrdersSummary(params: OrdersParams): Promise<OrdersSummary> {
   return api.get<OrdersSummary>('/sales/orders/summary', { params }).then((r) => r.data)
+}
+
+/**
+ * 주문 정정 시 결제 처리 결과.
+ * - NONE: 결제 없음 / 금액 동일
+ * - ADJUSTED: 단일 결제 — 결제 금액·부가세를 새 주문금액으로 조정
+ * - CANCELED: 분할 결제 — 결제 전체 취소 (PAID → COOKED), 재결제 필요
+ */
+export type PaymentCorrectionAction = 'NONE' | 'ADJUSTED' | 'CANCELED'
+
+export interface OrderCorrectResult {
+  seq: number
+  paymentAction: PaymentCorrectionAction
+}
+
+/** 그리드 탭 주문 정정 — 상태 무관 (PAID 포함) 전체 교체 + 결제 조정. */
+export async function correctOrder(
+  seq: number,
+  payload: OrderCreatePayload,
+): Promise<OrderCorrectResult> {
+  return api.put<OrderCorrectResult>(`/sales/orders/${seq}`, payload).then((r) => r.data)
 }
 
 /** 그리드 탭 다중 삭제 — 회계 정정. cascade `t_order_menu` + `t_payment`. */

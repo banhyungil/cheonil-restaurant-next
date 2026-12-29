@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 
+import type { OrderCreatePayload } from '@/apis/ordersApi'
 import * as salesApi from '@/apis/salesApi'
 import type {
   DateRangeParams,
@@ -75,6 +76,22 @@ export function useOrdersRemoveMutation() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (orderSeqs: number[]) => salesApi.removeOrders(orderSeqs),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: QUERY_KEYS.sales })
+      qc.invalidateQueries({ queryKey: QUERY_KEYS.payments })
+      qc.invalidateQueries({ queryKey: QUERY_KEYS.orders })
+    },
+  })
+}
+
+/**
+ * 그리드 탭 주문 정정 — 결제 금액도 바뀔 수 있어 sales / payments / orders 모두 invalidate.
+ */
+export function useOrderCorrectMutation() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ seq, payload }: { seq: number; payload: OrderCreatePayload }) =>
+      salesApi.correctOrder(seq, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: QUERY_KEYS.sales })
       qc.invalidateQueries({ queryKey: QUERY_KEYS.payments })

@@ -1,4 +1,4 @@
-<!-- 주문내역관리 그리드 테이블 — 클라 페이징/정렬, 다중 선택 후 sticky 삭제 바 -->
+<!-- 주문내역관리 그리드 테이블 — 클라 페이징/정렬, 다중 선택 후 sticky 액션 바 (수정 1건 / 삭제 다건) -->
 <template>
   <div class="sales-grid-table flex flex-col gap-3">
     <DataTable
@@ -78,10 +78,21 @@
           </span>
         </span>
 
-        <BButton variant="outlined" color="danger" @click="emit('remove')">
-          <Trash2 :size="16" />
-          삭제
-        </BButton>
+        <div class="flex items-center gap-2">
+          <BButton
+            variant="outlined"
+            color="secondary"
+            :disabled="selection.length !== 1"
+            @click="emit('edit', selection[0]!)"
+          >
+            <Pencil :size="16" />
+            수정
+          </BButton>
+          <BButton variant="outlined" color="danger" @click="emit('remove')">
+            <Trash2 :size="16" />
+            삭제
+          </BButton>
+        </div>
       </div>
     </Transition>
   </div>
@@ -90,7 +101,7 @@
 <script setup lang="ts">
 import { format, parseISO } from 'date-fns'
 import _ from 'lodash'
-import { Trash2 } from 'lucide-vue-next'
+import { Pencil, Trash2 } from 'lucide-vue-next'
 import { computed } from 'vue'
 
 import { payAmountSum } from '@/apis/paymentsApi'
@@ -111,6 +122,8 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   'update:selection': [val: OrderRow[]]
+  /** 1건 선택 시만 — 주문 화면으로 이동해 정정. */
+  edit: [row: OrderRow]
   remove: []
 }>()
 
@@ -128,7 +141,6 @@ function lastPayAt(payments: readonly PaymentEntry[]): string | null {
   if (payments.length === 0) return null
   return _.maxBy([...payments], (p) => p.payAt)?.payAt ?? null
 }
-
 </script>
 
 <style scoped>

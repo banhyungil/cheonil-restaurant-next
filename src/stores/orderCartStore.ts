@@ -8,9 +8,22 @@ import type { OrderExt } from '@/types/order'
 import type { Store } from '@/types/store'
 
 /**
+ * 주문내역관리에서 진입한 정정(회계 정정) 모드 정보.
+ * - returnTo: 저장/취소 후 복귀 경로
+ * - isSplitPaid: 분할 결제 주문 여부 — 금액 변경 시 결제 취소 confirm 판단
+ * - origAmount: 수정 전 주문금액 — 금액 변경 여부 판단
+ */
+export interface OrderCorrection {
+  returnTo: string
+  isSplitPaid: boolean
+  origAmount: number
+}
+
+/**
  * 주문 작성 draft 스토어.
  * - 신규 주문 작성: editingSeq = null
  * - 기존 주문 수정: editingSeq = 대상 주문 seq (모니터의 ⋮ → 수정에서 hydrate)
+ * - 주문 정정: editingSeq + correction (주문내역관리 → 수정, 상태 무관)
  *
  * KeepAlive와 무관하게 페이지 간 상태 유지 — OrdersPage는 이 스토어를 직접 구독.
  */
@@ -19,13 +32,14 @@ export const useOrderCartStore = defineStore('orderCart', () => {
   const cart = ref<CartItem[]>([])
   const memo = ref('')
   const editingSeq = ref<number | null>(null)
+  const correction = ref<OrderCorrection | null>(null)
 
   const isEditing = computed(() => editingSeq.value != null)
   const totalCount = computed(() => _.sumBy(cart.value, 'cnt'))
   const totalAmount = computed(() => _.sumBy(cart.value, (i) => i.price * i.cnt))
 
   /** 수정 모드로 진입 — 기존 주문 데이터로 hydrate. */
-  function loadFromOrder(order: OrderExt, store: Store) {
+  function loadFromOrder(order: OrderExt, store: Store, correctionInfo?: OrderCorrection) {
     selStore.value = store
     cart.value = order.menus.map((m) => ({
       menuSeq: m.menuSeq,
@@ -35,6 +49,7 @@ export const useOrderCartStore = defineStore('orderCart', () => {
     }))
     memo.value = order.cmt ?? ''
     editingSeq.value = order.seq
+    correction.value = correctionInfo ?? null
   }
 
   /** 신규 작성 시 매장 선택. */
@@ -80,6 +95,7 @@ export const useOrderCartStore = defineStore('orderCart', () => {
     cart.value = []
     memo.value = ''
     editingSeq.value = null
+    correction.value = null
   }
 
   return {
@@ -87,6 +103,7 @@ export const useOrderCartStore = defineStore('orderCart', () => {
     cart,
     memo,
     editingSeq,
+    correction,
     isEditing,
     totalCount,
     totalAmount,

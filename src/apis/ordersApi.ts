@@ -49,10 +49,10 @@ export async function fetchList(params?: OrdersListParams): Promise<OrderExt[]> 
   return api.get('/orders', { params }).then((res) => res.data)
 }
 
-/** 주문 단건 조회. */
-// export async function fetchById(seq: number): Promise<OrderExt | null> {
-//   return api.get<OrderExt>(`/orders/${seq}`).then((r) => r.data)
-// }
+/** 주문 단건 조회 (매장/메뉴 join aggregate). 상태 무관. */
+export async function fetchById(seq: number): Promise<OrderExt> {
+  return api.get<OrderExt>(`/orders/${seq}`).then((r) => r.data)
+}
 
 /** 주문 상태 전이. cookedAt은 백엔드가 자동 처리. */
 export async function updateStatus(
