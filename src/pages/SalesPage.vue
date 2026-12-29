@@ -19,7 +19,7 @@
 
       <SalesGridSummaryCards :summary="summary" />
 
-      <div class="min-h-0 flex-1 overflow-auto">
+      <div class="min-h-0 flex-1">
         <SalesGridTable
           v-model:selection="selection"
           :rows="orders ?? []"
